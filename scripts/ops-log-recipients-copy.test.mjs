@@ -61,7 +61,8 @@ test('the Privacy Policy does not describe the redaction as complete', () => {
   assert.match(para, /bank account/, 'must say a bank account number can remain');
   assert.doesNotMatch(
     para,
-    /remove (?:all|any|your) (?:personal|identifying)/i,
+    // Any removal verb followed by a completeness word in the same sentence.
+    /\b(?:remov|strip|redact|scrub|delet|anonymi[sz])\w*\b[^.]{0,40}\b(?:all|every|any|fully|completely|entirely|PII|personally identifiable)\b/i,
     'redaction is pattern-based and partial; never claim it removes all personal information',
   );
 });

@@ -2,7 +2,9 @@
 /**
  * Render the frames of a marketing_draft (kind social) to PNG.
  *
- *   node marketing/render/render-frames.mjs <draft.json> <outdir> [--preset square|feed]
+ *   node marketing/render/render-frames.mjs <draft.json> <outdir> [--preset square|feed|reel] [--brand brand.json]
+ *
+ * Presets: square 1080x1080, feed 1080x1350, reel 1080x1920 (9:16).
  *
  * Writes <outdir>/frame-<n>-<role>.png (n from 1) and prints a JSON manifest
  * to stdout. Any failure exits non-zero with the reason on stderr; nothing is
@@ -10,7 +12,8 @@
  * for a manifest.
  *
  * The HTML is a pure function of (frame, illustrative_chip, template_version,
- * tokens_version). The PNG is derived, never hashed: the approval hash stays
+ * tokens_version, brand). --brand names the product's brand (see brand.mjs);
+ * without it the frames are drawn in DEFAULT_BRAND. The PNG is derived, never hashed: the approval hash stays
  * over the draft JSON. Text overflow is a render error, not a silent clip.
  */
 
@@ -19,6 +22,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
+import { BrandError, DEFAULT_BRAND, loadBrand, validateBrand } from './brand.mjs';
 import { TOKENS_VERSION } from './tokens.mjs';
 import {
   DEFAULT_PRESET, MAX_BODY_CHARS, MAX_HEADLINE_CHARS, PRESETS, TEMPLATE_VERSION, renderFrameHtml,
@@ -58,10 +62,16 @@ export async function overflows(page) {
   });
 }
 
-export async function renderDraft(draft, outdir, { preset = DEFAULT_PRESET } = {}) {
+export async function renderDraft(draft, outdir, { preset = DEFAULT_PRESET, brand = DEFAULT_BRAND } = {}) {
   validateDraft(draft);
-  const size = PRESETS[preset];
-  if (!size) throw new RenderError(`unknown preset "${preset}" (have: ${Object.keys(PRESETS).join(', ')})`);
+  try {
+    validateBrand(brand);
+  } catch (err) {
+    if (err instanceof BrandError) throw new RenderError(err.message);
+    throw err;
+  }
+  if (!PRESETS[preset]) throw new RenderError(`unknown preset "${preset}" (have: ${Object.keys(PRESETS).join(', ')})`);
+  const size = { width: PRESETS[preset].width, height: PRESETS[preset].height };
   mkdirSync(outdir, { recursive: true });
 
   const browser = await chromium.launch();
@@ -69,35 +79,55 @@ export async function renderDraft(draft, outdir, { preset = DEFAULT_PRESET } = {
     const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
     const frames = [];
     for (const [i, frame] of draft.frames.entries()) {
-      const html = renderFrameHtml({ frame, illustrativeChip: draft.illustrative_chip, preset });
+      const html = renderFrameHtml({ frame, illustrativeChip: draft.illustrative_chip, preset, brand });
       await page.setContent(html, { waitUntil: 'load' });
       if (await overflows(page)) throw new RenderError(`frames[${i}] (${frame.role}): text overflows the ${preset} frame`);
       const file = `frame-${i + 1}-${frame.role}.png`;
       writeFileSync(join(outdir, file), await page.screenshot({ type: 'png', clip: { x: 0, y: 0, ...size } }));
       frames.push({ file, role: frame.role, width: size.width, height: size.height });
     }
-    return { template_version: TEMPLATE_VERSION, tokens_version: TOKENS_VERSION, preset, frames };
+    return { template_version: TEMPLATE_VERSION, tokens_version: brand.tokens_version, preset, frames };
   } finally {
     await browser.close();
   }
 }
 
+/** Removes `--name value` from args and returns value, or undefined when the flag is absent. */
+export function takeFlag(args, name, usage) {
+  const at = args.indexOf(name);
+  if (at === -1) return undefined;
+  const [, value] = args.splice(at, 2);
+  if (value === undefined || value.startsWith('--')) throw new RenderError(usage);
+  return value;
+}
+
+/** Loads --brand, or the default brand with no sha (the caller did not pin one). */
+export function brandFromFlag(path) {
+  if (path === undefined) return { brand: DEFAULT_BRAND, sha256: null };
+  try {
+    return loadBrand(path);
+  } catch (err) {
+    if (err instanceof BrandError) throw new RenderError(err.message);
+    throw err;
+  }
+}
+
+const USAGE = 'usage: render-frames.mjs <draft.json> <outdir> [--preset square|feed|reel] [--brand brand.json]';
+
 async function main(argv) {
   const args = argv.slice();
-  let preset = DEFAULT_PRESET;
-  const presetAt = args.indexOf('--preset');
-  if (presetAt !== -1) preset = args.splice(presetAt, 2)[1];
+  const preset = takeFlag(args, '--preset', USAGE) ?? DEFAULT_PRESET;
+  const { brand, sha256: brandSha } = brandFromFlag(takeFlag(args, '--brand', USAGE));
   const [draftPath, outdir, ...extra] = args;
-  if (!draftPath || !outdir || extra.length) {
-    throw new RenderError('usage: render-frames.mjs <draft.json> <outdir> [--preset square|feed]');
-  }
+  if (!draftPath || !outdir || extra.length) throw new RenderError(USAGE);
   let draft;
   try {
     draft = JSON.parse(readFileSync(draftPath, 'utf8'));
   } catch (err) {
     throw new RenderError(`cannot read draft ${draftPath}: ${err.message}`);
   }
-  const manifest = await renderDraft(draft, resolve(outdir), { preset });
+  const manifest = await renderDraft(draft, resolve(outdir), { preset, brand });
+  if (brandSha) manifest.brand_sha256 = brandSha;
   process.stdout.write(`${JSON.stringify(manifest, null, 2)}\n`);
 }
 

@@ -22,7 +22,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { canonicalJson, packageHash, readSurfaces, sha256Hex } from './social-package.mjs';
+import { canonicalJson, packageHash, readMedia, readSurfaces, sha256Bytes, sha256Hex } from './social-package.mjs';
 
 const PUBLISH = join(import.meta.dirname, 'publish-social-package.mjs');
 const HEX_64 = /^[0-9a-f]{64}$/;
@@ -76,6 +76,22 @@ test('changing one character of any surface changes the hash', () => {
     const edited = [base[0], { name: 'script.md', raw: 'Calm!' }];
     assert.notEqual(packageHash(base), packageHash(edited));
     assert.notEqual(packageHash(base), packageHash([...base, { name: 'frames/01.html', raw: '' }]));
+});
+
+test('the video bytes are part of the hash; no video leaves the text-only hash unchanged', () => {
+    const surfaces = [{ name: 'captions.md', raw: 'See what is on repeat.' }];
+    const reelA = { 'reel.mp4': sha256Bytes(Buffer.from('video A')) };
+    const reelB = { 'reel.mp4': sha256Bytes(Buffer.from('video B')) };
+    assert.notEqual(packageHash(surfaces, reelA), packageHash(surfaces, reelB));
+    assert.notEqual(packageHash(surfaces, reelA), packageHash(surfaces));
+    assert.equal(packageHash(surfaces, {}), packageHash(surfaces));
+});
+
+test('readMedia hashes reel.mp4 bytes and returns {} when there is no video', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'media-'));
+    assert.deepEqual(readMedia(dir), {});
+    writeFileSync(join(dir, 'reel.mp4'), 'video bytes');
+    assert.deepEqual(readMedia(dir), { 'reel.mp4': sha256Bytes(Buffer.from('video bytes')) });
 });
 
 // --- the CLI -------------------------------------------------------------------
@@ -184,5 +200,27 @@ test('the gate re-runs on a live run even with a matching hash', () => {
     const { code, out } = run(dir, '--row', '1', '--approve-sha', hash);
     assert.notEqual(code, 0);
     assert.match(out, /brand-retired-names/);
+    assert.doesNotMatch(out, /Missing META/);
+});
+
+test('dry run of a reel package hashes the video and prints its sha256', () => {
+    const dir = goodPackage();
+    writeFileSync(join(dir, 'reel.mp4'), 'video bytes');
+    const { code, out } = run(dir, '--dry-run');
+    assert.equal(code, 0, out);
+    const printed = out.match(/Approval hash \(SHA-256\): ([0-9a-f]{64})/)[1];
+    assert.equal(printed, packageHash(readSurfaces(dir), readMedia(dir)));
+    assert.notEqual(printed, packageHash(readSurfaces(dir)), 'the video must change the hash');
+    assert.match(out, new RegExp(`reel\\.mp4 \\(sha256 ${sha256Bytes(Buffer.from('video bytes'))}\\)`));
+});
+
+test('a video swapped after approval is refused before any network call', () => {
+    const dir = goodPackage();
+    writeFileSync(join(dir, 'reel.mp4'), 'approved video');
+    const approved = run(dir, '--dry-run').out.match(/Approval hash \(SHA-256\): ([0-9a-f]{64})/)[1];
+    writeFileSync(join(dir, 'reel.mp4'), 'swapped video');
+    const { code, out } = run(dir, '--row', '1', '--approve-sha', approved);
+    assert.notEqual(code, 0);
+    assert.match(out, /does not match/);
     assert.doesNotMatch(out, /Missing META/);
 });

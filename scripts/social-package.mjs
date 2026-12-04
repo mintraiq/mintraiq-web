@@ -11,7 +11,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { CONFIG, findCoverageGaps, findSocialViolations } from './social-copy-rules.mjs';
@@ -102,10 +102,33 @@ export function canonicalJson(value) {
 
 export const sha256Hex = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
 
-/** The hash a human pins with --approve-sha: SHA-256 of the canonical text surfaces. */
-export function packageHash(surfaces) {
+// Binary files whose bytes are what publishes, so the approval must cover them.
+// Matches REEL_FILE in marketing/render/render-reel.mjs (not imported: that
+// module loads Playwright, which the publisher does not need).
+export const HASHED_MEDIA_FILES = Object.freeze(['reel.mp4']);
+
+export const sha256Bytes = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+/** {<file>: sha256 of its bytes} for each hashed media file present in dir. */
+export function readMedia(dir) {
+    return Object.fromEntries(
+        HASHED_MEDIA_FILES.filter((name) => existsSync(join(dir, name))).map((name) => [
+            name,
+            sha256Bytes(readFileSync(join(dir, name)))
+        ])
+    );
+}
+
+/**
+ * The hash a human pins with --approve-sha: SHA-256 of the canonical text
+ * surfaces plus the sha256 of each media file. `media` is left out of the
+ * hashed object when empty, so a text-only package hashes as it always has.
+ */
+export function packageHash(surfaces, media = {}) {
     const texts = Object.fromEntries(
         surfaces.map((s) => [s.name, s.raw.replace(/\r\n/g, '\n').normalize('NFC')])
     );
-    return sha256Hex(canonicalJson({ schema_version: HASH_SCHEMA_VERSION, surfaces: texts }));
+    const approved = { schema_version: HASH_SCHEMA_VERSION, surfaces: texts };
+    if (Object.keys(media).length > 0) approved.media = media;
+    return sha256Hex(canonicalJson(approved));
 }

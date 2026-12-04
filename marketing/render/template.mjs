@@ -3,24 +3,30 @@
  *
  * No clock, no randomness, no network, no external assets: fonts are the
  * system stack, the mark is text. The only words ever drawn are the frame's
- * own headline and body (already checked by the claims gate), the brand name
- * and, when `illustrative_chip` is true, the chip. Nothing here may add copy.
+ * own headline and body (already checked by the claims gate), the brand's
+ * wordmark and, when `illustrative_chip` is true, the brand's chip text.
+ * Nothing here may add copy.
  *
  * Bump TEMPLATE_VERSION when the markup or CSS changes.
  */
 
-import { TOKENS, TOKENS_VERSION } from './tokens.mjs';
+import { DEFAULT_BRAND } from './brand.mjs';
 
 export const TEMPLATE_VERSION = 'template-1';
 
 export const PRESETS = Object.freeze({
   square: { width: 1080, height: 1080 },
   feed: { width: 1080, height: 1350 },
+  // 9:16 Reels. FB and IG draw the caption, buttons and profile over the top
+  // ~14% and bottom ~35% of a reel, so the padding keeps every word out of them.
+  reel: { width: 1080, height: 1920, padding: '270px 88px 672px' },
 });
+const DEFAULT_PADDING = '88px 88px 80px';
 export const DEFAULT_PRESET = 'square';
 
-export const BRAND_TEXT = 'MintrAIQ';
-export const CHIP_TEXT = 'Illustrative example';
+// The default brand's words; a product's own brand comes in through `brand`.
+export const BRAND_TEXT = DEFAULT_BRAND.wordmark;
+export const CHIP_TEXT = DEFAULT_BRAND.chip_text;
 
 /** Schema maxima for a social frame (marketing_draft). Outer bound only. */
 export const MAX_HEADLINE_CHARS = 80;
@@ -45,21 +51,21 @@ export function escapeHtml(text) {
     .replaceAll("'", '&#39;');
 }
 
-export function renderFrameHtml({ frame, illustrativeChip, preset = DEFAULT_PRESET }) {
+export function renderFrameHtml({ frame, illustrativeChip, preset = DEFAULT_PRESET, brand = DEFAULT_BRAND }) {
   const size = PRESETS[preset];
   if (!size) throw new Error(`unknown preset "${preset}"`);
-  const t = TOKENS;
+  const t = brand.tokens;
   const headlineSize = sizeFor(HEADLINE_SIZES, frame.headline.length);
   const bodySize = sizeFor(BODY_SIZES, frame.body.length);
   const chip = illustrativeChip
-    ? `<div class="chip" data-testid="illustrative-chip">${escapeHtml(CHIP_TEXT)}</div>`
+    ? `<div class="chip" data-testid="illustrative-chip">${escapeHtml(brand.chip_text)}</div>`
     : '';
   const body = frame.body
     ? `<p class="body" data-testid="body" style="font-size:${bodySize}px">${escapeHtml(frame.body)}</p>`
     : '';
 
   return `<!doctype html>
-<html lang="en" data-template-version="${TEMPLATE_VERSION}" data-tokens-version="${TOKENS_VERSION}">
+<html lang="en" data-template-version="${TEMPLATE_VERSION}" data-tokens-version="${escapeHtml(brand.tokens_version)}">
 <head>
 <meta charset="utf-8">
 <style>
@@ -78,7 +84,7 @@ body::before {
 }
 .frame {
   position: relative; width: ${size.width}px; height: ${size.height}px;
-  padding: 88px 88px 80px; display: flex; flex-direction: column;
+  padding: ${size.padding ?? DEFAULT_PADDING}; display: flex; flex-direction: column;
 }
 .top { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; }
 .chip {
@@ -102,7 +108,7 @@ body::before {
     <h1 class="headline" data-testid="headline">${escapeHtml(frame.headline)}</h1>
     ${body}
   </div>
-  <div class="brand" data-testid="brand">${BRAND_TEXT}</div>
+  <div class="brand" data-testid="brand">${escapeHtml(brand.wordmark)}</div>
 </div>
 </body>
 </html>

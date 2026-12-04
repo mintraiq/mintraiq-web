@@ -5,7 +5,7 @@
 // Approval is a hash, not a markdown cell (marketing-agent design section 6.3).
 // Every run first scans EVERY text surface of the package with the claims gate
 // and refuses on any violation. --dry-run then prints the SHA-256 of the
-// package's text surfaces; a live run refuses unless --approve-sha equals the
+// package's text surfaces and its reel.mp4 bytes; a live run refuses unless --approve-sha equals the
 // hash recomputed now, so the person who read the dry-run output pins exactly
 // what he read and any later edit fails closed. marketing/calendar.md is only
 // written to after a real post, never read as approval.
@@ -24,7 +24,7 @@
 
 import { existsSync } from 'node:fs';
 
-import { packageHash, readSurfaces, scanPackage } from './social-package.mjs';
+import { packageHash, readMedia, readSurfaces, scanPackage, sha256Bytes } from './social-package.mjs';
 
 if (existsSync('.env')) process.loadEnvFile();
 
@@ -57,7 +57,8 @@ if (coverageGaps.length > 0 || violations.length > 0) {
   for (const v of violations) console.error(`  ${v.surface}: ${v.id} — ${v.reason}`);
   process.exit(1);
 }
-const currentSha = packageHash(readSurfaces(packageDir));
+const media = readMedia(packageDir);
+const currentSha = packageHash(readSurfaces(packageDir), media);
 
 if (!dryRun) {
   if (!approvedSha) {
@@ -203,6 +204,12 @@ async function publishToInstagram(cdnUrls, caption, token) {
 // Page now publishes as a Reel, no separate endpoint needed.
 async function uploadVideoToFacebook(videoPath, message, token) {
   const buffer = await fs.readFile(videoPath);
+  // The approval hash was computed from an earlier read; check the bytes
+  // actually uploaded are the bytes approved, so a swap in between fails.
+  const approvedVideoSha = media[path.basename(videoPath)];
+  if (sha256Bytes(buffer) !== approvedVideoSha) {
+    throw new Error(`${path.basename(videoPath)} changed after the approval hash was checked; nothing uploaded. Run --dry-run again.`);
+  }
   const form = new FormData();
   form.append('description', message);
   form.append('access_token', token);
@@ -278,7 +285,7 @@ const images = video ? null : await findImages(packageDir);
 
 console.log(`Package: ${packageDir}`);
 if (video) {
-  console.log(`Video: ${path.basename(video)}`);
+  console.log(`Video: ${path.basename(video)} (sha256 ${media[path.basename(video)]})`);
 } else {
   console.log(`Images: ${images.map((i) => path.basename(i)).join(', ')}`);
 }

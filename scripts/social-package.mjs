@@ -106,17 +106,19 @@ export const sha256Hex = (text) => createHash('sha256').update(text, 'utf8').dig
 // Matches REEL_FILE in marketing/render/render-reel.mjs (not imported: that
 // module loads Playwright, which the publisher does not need).
 export const HASHED_MEDIA_FILES = Object.freeze(['reel.mp4']);
+// The image post uploads every PNG in one of these folders (findImages in
+// publish-social-package.mjs), so every PNG in either is hashed too.
+export const HASHED_IMAGE_DIRS = Object.freeze(['frames-feed', 'frames']);
 
 export const sha256Bytes = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-/** {<file>: sha256 of its bytes} for each hashed media file present in dir. */
+/** {<relative path>: sha256 of its bytes} for the reel and every publishable PNG in dir. */
 export function readMedia(dir) {
-    return Object.fromEntries(
-        HASHED_MEDIA_FILES.filter((name) => existsSync(join(dir, name))).map((name) => [
-            name,
-            sha256Bytes(readFileSync(join(dir, name)))
-        ])
+    const images = HASHED_IMAGE_DIRS.filter((folder) => existsSync(join(dir, folder))).flatMap((folder) =>
+        readdirSync(join(dir, folder)).filter((name) => name.endsWith('.png')).map((name) => `${folder}/${name}`)
     );
+    const files = [...HASHED_MEDIA_FILES.filter((name) => existsSync(join(dir, name))), ...images];
+    return Object.fromEntries(files.map((name) => [name, sha256Bytes(readFileSync(join(dir, name)))]));
 }
 
 /**

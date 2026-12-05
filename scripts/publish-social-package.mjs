@@ -5,7 +5,7 @@
 // Approval is a hash, not a markdown cell (marketing-agent design section 6.3).
 // Every run first scans EVERY text surface of the package with the claims gate
 // and refuses on any violation. --dry-run then prints the SHA-256 of the
-// package's text surfaces and its reel.mp4 bytes; a live run refuses unless --approve-sha equals the
+// package's text surfaces and its media bytes (reel.mp4, frame PNGs); a live run refuses unless --approve-sha equals the
 // hash recomputed now, so the person who read the dry-run output pins exactly
 // what he read and any later edit fails closed. marketing/calendar.md is only
 // written to after a real post, never read as approval.
@@ -147,6 +147,11 @@ async function graph(endpoint, { method = 'GET', body, isForm = false } = {}) {
 
 async function uploadUnpublishedPhoto(imagePath, token) {
   const buffer = await fs.readFile(imagePath);
+  // Same check as the video: the bytes uploaded must be the bytes approved.
+  const key = path.relative(packageDir, imagePath).split(path.sep).join('/');
+  if (sha256Bytes(buffer) !== media[key]) {
+    throw new Error(`${key} changed after the approval hash was checked; nothing uploaded. Run --dry-run again.`);
+  }
   const form = new FormData();
   form.append('published', 'false');
   form.append('access_token', token);

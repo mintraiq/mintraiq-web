@@ -63,9 +63,8 @@ export function wrapLines(text, maxChars, maxLines) {
   return lines;
 }
 
-/** A headline is drawn in two colours, so its words are split into the two most even lines. */
-function headlineLines(text) {
-  const fitted = wrapLines(text, HEADLINE_LINE_CHARS, MAX_LINES); // refuses what cannot fit
+/** The two most even lines. Fits exactly when the greedy wrap does, which also refuses what cannot fit. */
+function evenLines(fitted) {
   const words = fitted.join(' ').split(' ');
   if (words.length < 2) return fitted;
   const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
@@ -88,8 +87,12 @@ export function layout(draft) {
     }
   };
   return draft.frames.map((frame, i) => ({
-    headline: fit(() => headlineLines(frame.headline), i),
-    caption: fit(() => wrapLines(frame.body, CAPTION_LINE_CHARS, MAX_LINES), i),
+    // A headline is drawn in two colours, so it is split even when it would fit one line.
+    headline: fit(() => evenLines(wrapLines(frame.headline, HEADLINE_LINE_CHARS, MAX_LINES)), i),
+    caption: fit(() => {
+      const lines = wrapLines(frame.body, CAPTION_LINE_CHARS, MAX_LINES);
+      return lines.length > 1 ? evenLines(lines) : lines;
+    }, i),
   }));
 }
 
@@ -131,7 +134,7 @@ export function diagramSvg(draft, brand, t) {
   const captionPill = (i, start, end) => {
     const lines = scenes[i].caption;
     if (!lines.length) return '';
-    const height = lines.length === 1 ? 96 : 130;
+    const height = lines.length === 1 ? 96 : 120;
     const top = 1246 - height;
     let index = lines.join(' ').split(' ').length;
     const rows = lines.map((line) => line.split(' ')).reverse().map((row) => {
@@ -144,7 +147,7 @@ export function diagramSvg(draft, brand, t) {
       const plain = row.slice(0, cut).join(' ');
       const accent = row.slice(cut).join(' ');
       const spans = `${escapeXml(plain)}${plain && accent ? ' ' : ''}${accent ? `<tspan fill="${G}">${escapeXml(accent)}</tspan>` : ''}`;
-      return `<text x="540" y="${top + (lines.length === 1 ? 62 : 56 + n * 50)}" font-size="42" font-weight="700" fill="${c.textPrimary}" text-anchor="middle" xml:space="preserve">${spans}</text>`;
+      return `<text x="540" y="${top + (lines.length === 1 ? 62 : 50 + n * 48)}" font-size="42" font-weight="700" fill="${c.textPrimary}" text-anchor="middle" xml:space="preserve">${spans}</text>`;
     }).join('');
     return fade(during(t, start, end), `${box(110, top, 860, height, 'none', '#000000', 28)}${body}`);
   };
@@ -209,7 +212,7 @@ export function diagramSvg(draft, brand, t) {
 
   s += captionPill(0, -1, 3.9) + captionPill(1, 4.6, 10.8) + captionPill(2, 12.4, 18.8);
   const scene = t < 4 ? 0 : t < 11 ? 1 : 2;
-  const dotY = scenes.some(({ caption }) => caption.length > 1) ? 1101 : 1110;
+  const dotY = scenes.some(({ caption }) => caption.length > 1) ? 1105 : 1110;
   s += fade(1 - progress(t, 19, 0.4), [0, 1, 2].map((i) => `<circle cx="${500 + i * 40}" cy="${dotY}" r="10" fill="${i <= scene ? G : '#2B3A55'}"/>`).join(''));
 
   const glow = (id, colour, opacity) => `<radialGradient id="${id}"><stop offset="0" stop-color="${colour}" stop-opacity="${opacity}"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient>`;

@@ -98,3 +98,13 @@ test('an unknown diagram or the wrong roles are refused', () => {
 test('the same draft and time give the same picture', () => {
   assert.equal(svg(draft(), 13.3), svg(draft(), 13.3));
 });
+
+test('a two line caption never leaves one word on its own, and clears the progress dots', () => {
+  const markup = svg(draft(), 13);
+  const rows = [...markup.matchAll(/<text [^>]*font-size="42"[^>]*>(.*?)<\/text>/g)].map(([, inner]) => inner.replace(/<[^>]+>/g, ''));
+  assert.equal(rows.length, 2);
+  for (const row of rows) assert.ok(row.split(' ').length >= 2, row);
+  const pillTop = Number(markup.match(/<rect x="110" y="(\d+)"/)[1]);
+  const [, dotY, radius] = markup.match(/<circle cx="500" cy="(\d+)" r="(\d+)"/);
+  assert.ok(pillTop - (Number(dotY) + Number(radius)) >= 10, `dot reaches ${Number(dotY) + Number(radius)}, pill starts ${pillTop}`);
+});

@@ -38,7 +38,7 @@ test('frame one already shows the whole idea', () => {
 
 test('invented charges always carry the disclosure chip', () => {
   const markup = svg(draft({ illustrative_chip: false }), 10);
-  assert.ok(markup.includes('>Gym<'));
+  assert.ok(markup.includes('>Rent<'));
   assert.ok(markup.includes('>Illustrative example<'));
 });
 
@@ -107,4 +107,19 @@ test('a two line caption never leaves one word on its own, and clears the progre
   const pillTop = Number(markup.match(/<rect x="110" y="(\d+)"/)[1]);
   const [, dotY, radius] = markup.match(/<circle cx="500" cy="(\d+)" r="(\d+)"/);
   assert.ok(pillTop - (Number(dotY) + Number(radius)) >= 10, `dot reaches ${Number(dotY) + Number(radius)}, pill starts ${pillTop}`);
+});
+
+// The app's recurring list drops fitness and entertainment, and needs three payments to spot a monthly pattern.
+test('the examples are kinds of bill the app lists, three of each', () => {
+  for (const label of ['Rent', 'Power', 'Phone']) assert.ok(FIXED_LABELS.includes(label), label);
+  for (const label of ['Gym', 'Streaming']) assert.ok(!FIXED_LABELS.includes(label), label);
+  const settled = svg(draft(), 18.4);
+  const dots = [...settled.matchAll(/width="44" height="44" rx="22" fill="(#[0-9A-Fa-f]{6})"/g)].map(([, colour]) => colour);
+  assert.equal(dots.length, 9);
+  const perColour = Object.values(Object.groupBy(dots, (colour) => colour)).map((group) => group.length);
+  assert.deepEqual(perColour, [3, 3, 3]);
+});
+
+test('the uploaded input is more than one file', () => {
+  assert.ok(svg(draft(), 10).includes('>Your files<'));
 });

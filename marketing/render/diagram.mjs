@@ -8,6 +8,8 @@
  *
  * No clock, randomness or network. Words stay between y 270 and 1248: Facebook draws over the rest.
  * The charges are invented examples, so the disclosure chip shows whenever they do, whatever the draft says.
+ * They are kinds of bill the app's recurring list keeps (it drops fitness and entertainment), three of each
+ * (it needs three payments to spot a pattern).
  * Nothing here draws a bank: the input is a file the person uploads.
  */
 
@@ -20,10 +22,10 @@ export const DIAGRAM_SECONDS = 24;
 export const STILL_TIMES = Object.freeze([0, 10.4, 18.4, 23.5]);
 export const GROUP_ROLES = Object.freeze(['hook', 'ache', 'reveal', 'close']);
 export const FIXED_LABELS = Object.freeze([
-  'Upload', 'Group', 'See', 'Your file', 'Gym', 'Streaming', 'Phone', 'weekly', 'monthly', 'mintraiq.com/go',
+  'Upload', 'Group', 'See', 'Your files', 'Rent', 'Power', 'Phone', 'weekly', 'monthly', 'mintraiq.com/go',
 ]);
 
-const [UPLOAD, GROUP, SEE, YOUR_FILE, GYM, STREAMING, PHONE, WEEKLY, MONTHLY, LINK] = FIXED_LABELS;
+const [UPLOAD, GROUP, SEE, YOUR_FILES, RENT, POWER, PHONE, WEEKLY, MONTHLY, LINK] = FIXED_LABELS;
 const HEADLINE_LINE_CHARS = 22;
 const HEADLINE_LARGE_CHARS = 18; // longest line that still fits at the large size
 const CAPTION_LINE_CHARS = 34;
@@ -152,11 +154,11 @@ export function diagramSvg(draft, brand, t) {
     return fade(during(t, start, end), `${box(110, top, 860, height, 'none', '#000000', 28)}${body}`);
   };
 
-  const charges = [
-    [GYM, 450, 640, G, 0, 0], [STREAMING, 700, 705, B, 1, 0], [PHONE, 470, 765, Y, 2, 0], [GYM, 720, 835, G, 0, 1],
-    [STREAMING, 440, 895, B, 1, 1], [PHONE, 690, 955, Y, 2, 1], [GYM, 470, 1015, G, 0, 2],
-  ];
-  const groups = [[GYM, WEEKLY, G], [STREAMING, MONTHLY, B], [PHONE, MONTHLY, Y]];
+  const groups = [[RENT, WEEKLY, G], [POWER, MONTHLY, B], [PHONE, MONTHLY, Y]];
+  // Which group each charge belongs to, in the order they drop out; they zigzag down two columns.
+  const charges = [0, 1, 2, 1, 0, 2, 0, 2, 1].map((group, i, order) => [
+    groups[group][0], i % 2 ? 720 : 450, 620 + i * 48, groups[group][2], group, order.slice(0, i).filter((g) => g === group).length,
+  ]);
   const rowY = (i) => 630 + i * 160;
 
   const mark = image(logo.leaf, 84, 268, 58, 88) + image(logo.wordmark, 156, 290, 210, 45);
@@ -170,7 +172,7 @@ export function diagramSvg(draft, brand, t) {
   s += fade(1 - progress(t, 10.8, 0.5),
     box(88, mix(640, 700, leave), mix(250, 240, leave), mix(380, 300, leave))
     + file(mix(153, 148, leave), mix(710, 750, leave))
-    + fade(1 - leave, text(213, 965, UPLOAD)) + fade(leave, text(208, 965, YOUR_FILE, 34, c.textSecondary)));
+    + fade(1 - leave, text(213, 965, UPLOAD)) + fade(leave, text(208, 965, YOUR_FILES, 34, c.textSecondary)));
   s += fade(1 - leave,
     box(415, 640, 250, 380, G) + image(logo.leaf, 468, 690, 145, 220) + text(540, 965, GROUP)
     + box(742, 640, 250, 380)
@@ -191,10 +193,10 @@ export function diagramSvg(draft, brand, t) {
       + text(430, y + 83, every, 34, c.textSecondary, 600, 'start'), (1 - k) * 30);
   }).join('');
   s += charges.map(([name, x, y, colour, group, slot], i) => {
-    const appears = 4.8 + i * 0.65;
+    const appears = 4.8 + i * 0.5;
     const born = progress(t, appears, 0.55);
     if (born <= 0) return '';
-    const fly = progress(t, 12.2 + i * 0.42, 0.8);
+    const fly = progress(t, 12.2 + i * 0.35, 0.8);
     const cx = mix(mix(208, x + 135, born), 930 - slot * 62, fly);
     const cy = mix(mix(850, y + 38, born), rowY(group) + 68, fly) - Math.sin(fly * Math.PI) * 46;
     const w = mix(270, 44, fly);

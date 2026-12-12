@@ -22,7 +22,8 @@
     "test:site-claims": "node --test scripts/site-claims.test.mjs",
     "test:render-frames": "node --test marketing/render/render-frames.test.mjs marketing/render/brand.test.mjs",
     "test:render-reel": "node --test marketing/render/render-reel.test.mjs",
-    "test:render-diagram": "node --test marketing/render/diagram.test.mjs"
+    "test:render-diagram": "node --test marketing/render/diagram.test.mjs",
+    "test:render-diagram-video": "node --test marketing/render/diagram-render.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.51.0"

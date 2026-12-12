@@ -9,6 +9,9 @@
  * SECONDS_PER_FRAME with a short fade between frames. The audio track is
  * silence, because Instagram rejects some reels that have no audio stream.
  *
+ * A draft with a `diagram` is animated instead (diagram.mjs): every frame is drawn and rasterised with
+ * rsvg-convert, for DIAGRAM_SECONDS, with the same codecs and silent track.
+ *
  * --brand draws the reel in a product's brand (see brand.mjs) and adds
  * brand_sha256, the sha256 of that file's bytes, to the manifest.
  *
@@ -31,7 +34,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { DEFAULT_BRAND } from './brand.mjs';
+import { BrandError, DEFAULT_BRAND, validateBrand } from './brand.mjs';
+import { DIAGRAM_SECONDS } from './diagram.mjs';
+import { DIAGRAM_TEMPLATE_VERSION, renderDiagramSequence } from './diagram-render.mjs';
 import { RenderError, brandFromFlag, renderDraft, takeFlag, validateDraft } from './render-frames.mjs';
 
 export { RenderError };
@@ -62,6 +67,16 @@ function checkDuration(frameCount) {
   return seconds;
 }
 
+const silentTrack = (seconds) => ['-f', 'lavfi', '-t', String(seconds), '-i', `anullsrc=channel_layout=stereo:sample_rate=${AUDIO_SAMPLE_RATE}`];
+
+const outputArgs = (seconds, outFile) => [
+  '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-threads', '1',
+  '-c:a', 'aac', '-t', String(seconds),
+  '-movflags', '+faststart',
+  '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact', '-map_metadata', '-1',
+  '-f', 'mp4', outFile,
+];
+
 /** ffmpeg arguments that join the PNGs into one H.264 + silent AAC mp4. */
 export function ffmpegArgs(pngPaths, outFile) {
   const n = pngPaths.length;
@@ -81,14 +96,10 @@ export function ffmpegArgs(pngPaths, outFile) {
   return [
     '-hide_banner', '-loglevel', 'error', '-y',
     ...inputs,
-    '-f', 'lavfi', '-t', String(total), '-i', `anullsrc=channel_layout=stereo:sample_rate=${AUDIO_SAMPLE_RATE}`,
+    ...silentTrack(total),
     '-filter_complex', [...segments, concat].join(';'),
     '-map', '[v]', '-map', `${n}:a`,
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-threads', '1',
-    '-c:a', 'aac', '-t', String(total),
-    '-movflags', '+faststart',
-    '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact', '-map_metadata', '-1',
-    '-f', 'mp4', outFile,
+    ...outputArgs(total, outFile),
   ];
 }
 
@@ -104,8 +115,49 @@ function runFfmpeg(args) {
   }
 }
 
+async function renderDiagramReel(draft, outdir, brand) {
+  try {
+    validateBrand(brand);
+  } catch (err) {
+    if (err instanceof BrandError) throw new RenderError(err.message);
+    throw err;
+  }
+  const work = mkdtempSync(join(tmpdir(), 'render-reel-'));
+  const finalPath = join(outdir, REEL_FILE);
+  const partialPath = `${finalPath}.partial`;
+  try {
+    const pattern = await renderDiagramSequence(draft, work, { brand, fps: FPS });
+    mkdirSync(outdir, { recursive: true });
+    runFfmpeg([
+      '-hide_banner', '-loglevel', 'error', '-y',
+      '-framerate', String(FPS), '-i', pattern,
+      ...silentTrack(DIAGRAM_SECONDS),
+      '-map', '0:v', '-map', '1:a',
+      ...outputArgs(DIAGRAM_SECONDS, partialPath),
+    ]);
+    renameSync(partialPath, finalPath);
+    return {
+      template_version: DIAGRAM_TEMPLATE_VERSION,
+      tokens_version: brand.tokens_version,
+      preset: REEL_PRESET,
+      file: REEL_FILE,
+      width: 1080,
+      height: 1920,
+      fps: FPS,
+      diagram: draft.diagram,
+      duration_seconds: DIAGRAM_SECONDS,
+      frames: draft.frames.map(({ role }) => role),
+      sha256: createHash('sha256').update(readFileSync(finalPath)).digest('hex'),
+    };
+  } finally {
+    rmSync(partialPath, { force: true });
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
 export async function renderReel(draft, outdir, { brand = DEFAULT_BRAND } = {}) {
   validateDraft(draft);
+  if (draft.diagram !== undefined) return renderDiagramReel(draft, outdir, brand);
   const seconds = checkDuration(draft.frames.length);
   const framesDir = mkdtempSync(join(tmpdir(), 'render-reel-'));
   mkdirSync(outdir, { recursive: true });

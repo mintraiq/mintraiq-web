@@ -124,7 +124,7 @@ test('dry run on a clean package prints the approval hash and makes no network c
     assert.equal(code, 0, out);
     const printed = out.match(/Approval hash \(SHA-256\): ([0-9a-f]{64})/)?.[1];
     assert.match(printed, HEX_64);
-    assert.equal(printed, packageHash(readSurfaces(dir)), 'printed hash must be the recomputed package hash');
+    assert.equal(printed, packageHash(readSurfaces(dir), readMedia(dir)), 'printed hash must be the recomputed package hash');
     assert.match(out, /--approve-sha/);
 });
 
@@ -196,7 +196,7 @@ test('the right hash passes the approval check and stops at the missing Meta tok
 
 test('the gate re-runs on a live run even with a matching hash', () => {
     const dir = goodPackage('Ask Mintor where it went.\nmintraiq.com/go');
-    const hash = packageHash(readSurfaces(dir));
+    const hash = packageHash(readSurfaces(dir), readMedia(dir));
     const { code, out } = run(dir, '--row', '1', '--approve-sha', hash);
     assert.notEqual(code, 0);
     assert.match(out, /brand-retired-names/);
@@ -219,6 +219,29 @@ test('a video swapped after approval is refused before any network call', () => 
     writeFileSync(join(dir, 'reel.mp4'), 'approved video');
     const approved = run(dir, '--dry-run').out.match(/Approval hash \(SHA-256\): ([0-9a-f]{64})/)[1];
     writeFileSync(join(dir, 'reel.mp4'), 'swapped video');
+    const { code, out } = run(dir, '--row', '1', '--approve-sha', approved);
+    assert.notEqual(code, 0);
+    assert.match(out, /does not match/);
+    assert.doesNotMatch(out, /Missing META/);
+});
+
+test('readMedia hashes every publishable PNG (frames/ and frames-feed/) by relative path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'media-'));
+    mkdirSync(join(dir, 'frames'));
+    mkdirSync(join(dir, 'frames-feed'));
+    writeFileSync(join(dir, 'frames', '01-hook.png'), 'reel frame');
+    writeFileSync(join(dir, 'frames-feed', '01-hook.png'), 'feed frame');
+    writeFileSync(join(dir, 'frames', '01-hook.html'), '<p>text is a surface, not media</p>');
+    assert.deepEqual(readMedia(dir), {
+        'frames/01-hook.png': sha256Bytes(Buffer.from('reel frame')),
+        'frames-feed/01-hook.png': sha256Bytes(Buffer.from('feed frame')),
+    });
+});
+
+test('an image swapped after approval is refused before any network call', () => {
+    const dir = goodPackage();
+    const approved = run(dir, '--dry-run').out.match(/Approval hash \(SHA-256\): ([0-9a-f]{64})/)[1];
+    writeFileSync(join(dir, 'frames', '01-hook.png'), 'swapped png');
     const { code, out } = run(dir, '--row', '1', '--approve-sha', approved);
     assert.notEqual(code, 0);
     assert.match(out, /does not match/);

@@ -6,6 +6,8 @@
  *
  * Presets: square 1080x1080, feed 1080x1350, reel 1080x1920 (9:16).
  *
+ * A draft with a `diagram` is drawn by diagram.mjs instead: one 9:16 still per frame, reel preset only.
+ *
  * Writes <outdir>/frame-<n>-<role>.png (n from 1) and prints a JSON manifest
  * to stdout. Any failure exits non-zero with the reason on stderr; nothing is
  * written to stdout on failure, so a caller never mistakes a partial render
@@ -23,6 +25,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 import { BrandError, DEFAULT_BRAND, loadBrand, validateBrand } from './brand.mjs';
+import { DIAGRAM_TEMPLATE_VERSION, renderDiagramStills } from './diagram-render.mjs';
 import { TOKENS_VERSION } from './tokens.mjs';
 import {
   DEFAULT_PRESET, MAX_BODY_CHARS, MAX_HEADLINE_CHARS, PRESETS, TEMPLATE_VERSION, renderFrameHtml,
@@ -62,7 +65,7 @@ export async function overflows(page) {
   });
 }
 
-export async function renderDraft(draft, outdir, { preset = DEFAULT_PRESET, brand = DEFAULT_BRAND } = {}) {
+export async function renderDraft(draft, outdir, { preset, brand = DEFAULT_BRAND } = {}) {
   validateDraft(draft);
   try {
     validateBrand(brand);
@@ -70,6 +73,12 @@ export async function renderDraft(draft, outdir, { preset = DEFAULT_PRESET, bran
     if (err instanceof BrandError) throw new RenderError(err.message);
     throw err;
   }
+  if (draft.diagram !== undefined) {
+    if (preset !== undefined && preset !== 'reel') throw new RenderError(`a diagram draft is drawn only as a reel, not "${preset}"`);
+    const frames = await renderDiagramStills(draft, outdir, { brand });
+    return { template_version: DIAGRAM_TEMPLATE_VERSION, tokens_version: brand.tokens_version, preset: 'reel', frames };
+  }
+  preset ??= DEFAULT_PRESET;
   if (!PRESETS[preset]) throw new RenderError(`unknown preset "${preset}" (have: ${Object.keys(PRESETS).join(', ')})`);
   const size = { width: PRESETS[preset].width, height: PRESETS[preset].height };
   mkdirSync(outdir, { recursive: true });
@@ -116,7 +125,7 @@ const USAGE = 'usage: render-frames.mjs <draft.json> <outdir> [--preset square|f
 
 async function main(argv) {
   const args = argv.slice();
-  const preset = takeFlag(args, '--preset', USAGE) ?? DEFAULT_PRESET;
+  const preset = takeFlag(args, '--preset', USAGE);
   const { brand, sha256: brandSha } = brandFromFlag(takeFlag(args, '--brand', USAGE));
   const [draftPath, outdir, ...extra] = args;
   if (!draftPath || !outdir || extra.length) throw new RenderError(USAGE);

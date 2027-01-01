@@ -113,6 +113,25 @@
       "test": { "positive": ["Delete your account and everything goes."], "negative": ["Delete a receipt in one tap."] }
     },
     {
+      "id": "privacy-reassurance",
+      "class": "privacy",
+      "reason": "Statements and receipts are uploaded and sent to third-party AI providers, so 'private', 'secure' or 'stays on your phone' can mislead on the impression created (FTA ss 9 and 13). 'Safe to spend' and a plain 'on your phone' are spared on purpose. Applies to social packages only; the site is not scanned by this rule.",
+      "match": [
+        { "type": "regex", "pattern": "\\b(private(ly)?|encrypt(s|ed|ion)?|confidential(ly|ity)?|on[- ]device|protected|secur(e|ed|ely|ity))\\b", "flags": "i" },
+        { "type": "regex", "pattern": "\\bsafe(ly)?\\b(?![- ]to[- ]spend\\b)", "flags": "i" },
+        { "type": "regex", "pattern": "\\b(your privacy|privacy[- ](first|focused|friendly)|privacy (by design|built[- ]in))\\b", "flags": "i" },
+        { "type": "regex", "pattern": "\\bprotect(s|ing)? (all )?your (?:data|receipts?|statements?|transactions?|details|information|finances|spending)\\b", "flags": "i" },
+        { "type": "regex", "pattern": "\\b(stays?|staying|remains?|kept|lives?|stored|saved|processed|handled|only|keeps? (it|them|everything|your (?:data|receipts?|statements?|transactions?|details|information|finances|spending)))\\s+(?:(?:only|right|there|all|just|always|entirely|locally)\\s+){0,3}(on|in|with)\\s+your (phone|device)\\b", "flags": "i" },
+        { "type": "regex", "pattern": "\\b(never|not|\\w+n'?t) (ever )?leaves? your (phone|device)\\b", "flags": "i" },
+        { "type": "regex", "pattern": "\\b((?:data|receipts?|statements?|transactions?|details|information|finances|spending)|everything|it|they|all) stays? with you\\b", "flags": "i" },
+        { "type": "regex", "pattern": "\\bonly you (can |will |ever )?(see|sees|read|reads|view|know|knows|have|hold|access)\\b|\\b(no[- ]?one|nobody) (else )?(but you )?(can |will |ever )?(see|sees|read|reads)\\b|\\b(nobody|no[- ]?one) but you\\b|\\byour eyes only\\b", "flags": "i" }
+      ],
+      "test": {
+        "positive": ["Your spending stays private.", "Your receipts stay on your phone.", "Only you see it.", "Your receipts are safe with us."],
+        "negative": ["See what is safe to spend this week.", "See your month on your phone.", "Read the Privacy Policy.", "Only you can decide what to change."]
+      }
+    },
+    {
       "id": "guarantee",
       "class": "forecast",
       "reason": "A performance representation. Forecasts stay conditional: projected, estimate, based on your last 3 months. Claims gate section 4.",

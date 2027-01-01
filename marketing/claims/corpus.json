@@ -891,6 +891,150 @@
    "rules": [
     "names"
    ]
+  },
+  {
+   "text": "Your spending stays private.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Snap receipts privately.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Your statements are encrypted.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Receipts are read on-device.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Receipts are read on device, in seconds.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "A secure place for your receipts.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Store your statements securely.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Your details are protected.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Strictly confidential.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Built privacy-first for New Zealand.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "We take your privacy seriously.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "We protect your data.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Your receipts are safe with us.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Keep your statements safe.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Upload a statement safely.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Your receipts stay on your phone.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Everything is kept on your phone.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Your data never leaves your phone.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "It is all processed on your device.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Your statements stay with you.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Only you see it.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "Only you can see your spending.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "No one else can see your receipts.",
+   "rules": [
+    "privacy-reassurance"
+   ]
+  },
+  {
+   "text": "For your eyes only.",
+   "rules": [
+    "privacy-reassurance"
+   ]
   }
  ],
  "hard_negatives": [
@@ -934,6 +1078,17 @@
   {
    "text": "Five bars fill left to right and one soft tick lands on each.",
    "surface": "prompts.md"
-  }
+  },
+  "See what is safe to spend this week.",
+  "Safe-to-spend, updated when you add a statement.",
+  "See your month on your phone.",
+  "Keep track of your spending on your phone.",
+  "Scan a receipt on your phone or upload a statement in your browser.",
+  "Open MintrAIQ on your phone and add your receipts.",
+  "Read the Privacy Policy.",
+  "Privacy Policy | Terms",
+  "Only you can decide what to change.",
+  "The verb stays on noticing, not advice.",
+  "Stay with your plan for the month."
  ]
 }

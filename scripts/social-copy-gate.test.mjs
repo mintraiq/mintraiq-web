@@ -58,7 +58,7 @@ const fixturePackage = (overrides = {}) => {
 // --- vacuous-pass guards ---------------------------------------------------
 
 test('every rule has an id, class, reason and at least one positive and one negative fixture', () => {
-    const required = ['brand-retired-names', 'bank-names', 'bank-connection', 'data-sharing', 'encryption-spec', 'training-claim', 'retention-period', 'deletion-completeness', 'guarantee', 'forecast-tense', 'product-recommendation', 'directive-framing', 'advice-verb-object', 'advice-comparative', 'user-score', 'numbers', 'links', 'injection-echo', 'blocked-inflation-guru', 'blocked-reserves', 'blocked-bank-sync', 'blocked-smart-zone', 'blocked-explore-tab', 'blocked-receipt-line-categories', 'names', 'figure-resolution', 'video-prompts', 'coverage'];
+    const required = ['brand-retired-names', 'bank-names', 'bank-connection', 'data-sharing', 'encryption-spec', 'training-claim', 'retention-period', 'deletion-completeness', 'privacy-reassurance', 'guarantee', 'forecast-tense', 'product-recommendation', 'directive-framing', 'advice-verb-object', 'advice-comparative', 'user-score', 'numbers', 'links', 'injection-echo', 'blocked-inflation-guru', 'blocked-reserves', 'blocked-bank-sync', 'blocked-smart-zone', 'blocked-explore-tab', 'blocked-receipt-line-categories', 'names', 'figure-resolution', 'video-prompts', 'coverage'];
     const present = CONFIG.rules.map((r) => r.id);
     assert.deepEqual(required.filter((id) => !present.includes(id)), [], 'a gate rule was removed from rules.json');
     for (const rule of CONFIG.rules) {

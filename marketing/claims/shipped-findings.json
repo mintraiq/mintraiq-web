@@ -1,5 +1,5 @@
 {
- "about": "What the hardened gate flags in packages shipped BEFORE it existed (snapshot 18 Oct 2026). Not an exclusion: the test fails if a package gains or loses any finding, and fails for a package not listed here. Fix the package (a person edits it, never the gate) and delete its entries. brand-retired-names: the retired name Mintr; numbers: literal figures and number words instead of register placeholders; bank-connection: \"bank feed\" wording; links: #mintr hashtag or a bare mintraiq.com that is not one of the three constant URLs. data-sharing on script.md: an internal note reading \"No third-party data on this post\", flagged by the widened no-third-party pattern; reword the note. Each entry also pins the SHA-256 of the flagged file, so any edit to it forces a re-pin.",
+ "about": "What the hardened gate flags in packages shipped BEFORE it existed (snapshot 18 Oct 2026). Not an exclusion: the test fails if a package gains or loses any finding, and fails for a package not listed here. Fix the package (a person edits it, never the gate) and delete its entries. brand-retired-names: the retired name Mintr; numbers: literal figures and number words instead of register placeholders; bank-connection: \"bank feed\" wording; links: #mintr hashtag or a bare mintraiq.com that is not one of the three constant URLs. data-sharing on script.md: an internal note reading \"No third-party data on this post\", flagged by the widened no-third-party pattern; reword the note. privacy-reassurance on receipt-scan captions.md and script.md: internal notes saying the post makes no privacy or security claim; reword the notes. Each entry also pins the SHA-256 of the flagged file, so any edit to it forces a re-pin.",
  "packages": {
   "reels/2026-09-20-food-index": {
    "captions.md": {
@@ -112,7 +112,8 @@
      "blocked-receipt-line-categories",
      "brand-retired-names",
      "links",
-     "numbers"
+     "numbers",
+     "privacy-reassurance"
     ],
     "sha256": "d9d8af1fc81a5f5b8f2a83282eabaeecd1bbb4074b67d8b024c8a76f0485baf4"
    },
@@ -157,7 +158,8 @@
     "rules": [
      "blocked-receipt-line-categories",
      "brand-retired-names",
-     "numbers"
+     "numbers",
+     "privacy-reassurance"
     ],
     "sha256": "d99249483c7f1a0ebf56028dc443543bbebb9ebea049e37ffcecc20729092b52"
    }

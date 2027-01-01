@@ -7,7 +7,7 @@
     "build:react": "npm install --prefix apps/ninja-react && npm run build --prefix apps/ninja-react",
     "build": "npm run build:env && npm run build:react",
     "vercel-build": "npm run build",
-    "test:legal": "node --test scripts/legal-dates.test.mjs scripts/analytics-config.test.mjs scripts/marketing-consent-copy.test.mjs scripts/categorisation-learning-copy.test.mjs scripts/ops-log-recipients-copy.test.mjs",
+    "test:legal": "node --test scripts/legal-dates.test.mjs scripts/analytics-config.test.mjs scripts/marketing-consent-copy.test.mjs scripts/categorisation-learning-copy.test.mjs scripts/ops-log-recipients-copy.test.mjs scripts/legal-assistant-name.test.mjs",
     "test:bank-sync": "node --test scripts/bank-sync-copy.test.mjs",
     "test:forecast-sample": "node --test scripts/forecast-analytics-no-sample.test.mjs",
     "test:copy": "npm run test:legal && npm run test:bank-sync && npm run test:forecast-sample && npm run test:price-overlay && npm run test:social-copy && npm run test:site-claims && npm run test:render-frames && npm run test:render-diagram",
